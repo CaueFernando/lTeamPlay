@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeamPlay — Voz &amp; Tela Local</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Modal de Apelido -->
+    <div id="nickname-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-logo">
+                <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                    <line x1="12" y1="19" x2="12" y2="22"/>
+                </svg>
+            </div>
+            <h1>TeamPlay</h1>
+            <p class="modal-subtitle">Voz, compartilhamento de tela e chat na rede local.</p>
+            <form id="nickname-form">
+                <label for="nickname-input">Como você quer aparecer?</label>
+                <input id="nickname-input" type="text" maxlength="28" placeholder="Seu apelido..." autocomplete="off" required>
+                <button type="submit" class="btn-primary">Entrar no Servidor</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Nova Sala -->
+    <div id="create-room-modal" class="modal-backdrop hidden">
+        <div class="modal-card modal-sm">
+            <h2>Criar Sala de Voz</h2>
+            <form id="create-room-form">
+                <label for="room-name-input">Nome da sala</label>
+                <input id="room-name-input" type="text" maxlength="32" placeholder="Ex.: CS2, Squad, Estudo..." autocomplete="off" required>
+                <div class="modal-actions">
+                    <button type="button" id="cancel-room-btn" class="btn-ghost">Cancelar</button>
+                    <button type="submit" class="btn-primary">Criar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- App Principal -->
+    <div class="app-shell">
+        <!-- Sidebar Esquerda: Canais & Controles do Usuário -->
+        <aside class="sidebar">
+            <header class="server-header">
+                <div class="server-title">
+                    <span class="server-badge">TP</span>
+                    <div>
+                        <div class="server-name">TeamPlay LAN</div>
+                        <div class="server-status">
+                            <span id="ws-dot" class="status-dot offline"></span>
+                            <span id="ws-status-text">Conectando...</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="channels-section">
+                <div class="section-header">
+                    <span>SALAS DE VOZ</span>
+                    <button id="open-create-room-btn" class="icon-btn-sm" title="Criar nova sala">+</button>
+                </div>
+                <div id="rooms-list" class="rooms-list"></div>
+            </div>
+
+            <!-- Barra de Status de Conexão de Voz -->
+            <div id="voice-status-bar" class="voice-status-bar hidden">
+                <div class="voice-status-info">
+                    <div class="voice-status-title">Voz conectada</div>
+                    <div id="voice-status-room" class="voice-status-room">Geral</div>
+                </div>
+                <div class="voice-status-actions">
+                    <button id="quick-screen-btn" class="icon-btn" title="Compartilhar Tela">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2"/>
+                            <line x1="8" y1="21" x2="16" y2="21"/>
+                            <line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                    </button>
+                    <button id="disconnect-btn" class="icon-btn danger" title="Desconectar da sala">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/>
+                            <line x1="22" y1="2" x2="2" y2="22"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Dock do Usuário -->
+            <footer class="user-dock">
+                <button id="change-name-btn" class="user-profile" title="Clique para alterar apelido">
+                    <div id="self-avatar" class="avatar-sm">?</div>
+                    <div class="user-meta">
+                        <div id="self-name" class="user-name">Convidado</div>
+                        <div id="self-mic-label" class="user-sub">Fora de sala</div>
+                    </div>
+                </button>
+                <div class="dock-controls">
+                    <button id="mute-btn" class="icon-btn" title="Mutar / Desmutar microfone">
+                        <svg id="mic-on-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                        <svg id="mic-off-icon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="2" y1="2" x2="22" y2="22"/>
+                            <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/>
+                            <path d="M5 10v2a7 7 0 0 0 12 5"/>
+                            <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/>
+                            <path d="M9 9v3a3 3 0 0 0 5.12 2.12"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                    </button>
+                    <button id="deafen-btn" class="icon-btn" title="Ensurdecer áudio">
+                        <svg id="deafen-off-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                        </svg>
+                        <svg id="deafen-on-icon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="2" y1="2" x2="22" y2="22"/>
+                            <path d="M3 18v-6a9 9 0 0 1 15.36-6.36"/>
+                            <path d="M21 12v7a2 2 0 0 1-2 2h-1"/>
+                            <path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                        </svg>
+                    </button>
+                </div>
+            </footer>
+        </aside>
+
+        <!-- Área Principal -->
+        <main class="stage-area">
+            <header class="stage-header">
+                <div class="stage-channel-info">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+                    </svg>
+                    <h2 id="active-room-title">Selecione uma sala de voz</h2>
+                    <span id="participant-count" class="badge hidden">0</span>
+                </div>
+                <div class="stage-header-actions">
+                    <button id="toggle-chat-btn" class="btn-secondary hidden">
+                        Chat
+                        <span id="chat-unread-badge" class="unread-badge hidden">0</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Estado vazio (antes de entrar em sala) -->
+            <section id="empty-state" class="empty-state">
+                <div class="empty-card">
+                    <div class="empty-icon">
+                        <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <path d="M3 18v-6a9 9 0 0 1 18 0v6"/>
+                            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/>
+                        </svg>
+                    </div>
+                    <h3>Escolha uma sala à esquerda para entrar</h3>
+                    <p>Converse por voz em tempo real, compartilhe sua tela com áudio e troque mensagens com quem estiver na sua rede local.</p>
+                </div>
+            </section>
+
+            <!-- Conteúdo da Sala Conectada -->
+            <section id="room-stage" class="room-stage hidden">
+                <!-- Palco de Compartilhamento de Tela -->
+                <div id="screen-stage" class="screen-stage hidden">
+                    <div class="screen-stage-bar">
+                        <div id="screen-tabs" class="screen-tabs"></div>
+                        <div class="screen-controls">
+                            <button id="screen-mute-btn" class="btn-chip" title="Silenciar áudio da transmissão">Som da tela: ON</button>
+                            <button id="screen-fullscreen-btn" class="btn-chip" title="Tela cheia">Tela cheia</button>
+                        </div>
+                    </div>
+                    <div class="screen-video-wrap">
+                        <video id="screen-video" autoplay playsinline></video>
+                        <div id="screen-label" class="screen-label"></div>
+                    </div>
+                </div>
+
+                <!-- Grade de Participantes -->
+                <div id="participants-grid" class="participants-grid"></div>
+
+                <!-- Barra de Ações Inferior (Estilo Discord Call) -->
+                <div class="call-toolbar">
+                    <button id="call-mute-btn" class="call-btn" title="Mutar microfone">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                        <span>Microfone</span>
+                    </button>
+                    <button id="call-screen-btn" class="call-btn" title="Compartilhar tela">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="2" y="3" width="20" height="14" rx="2"/>
+                            <line x1="8" y1="21" x2="16" y2="21"/>
+                            <line x1="12" y1="17" x2="12" y2="21"/>
+                        </svg>
+                        <span id="call-screen-label">Compartilhar Tela</span>
+                    </button>
+                    <button id="call-leave-btn" class="call-btn danger" title="Sair da sala">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/>
+                            <line x1="22" y1="2" x2="2" y2="22"/>
+                        </svg>
+                        <span>Sair</span>
+                    </button>
+                </div>
+            </section>
+        </main>
+
+        <!-- Sidebar Direita: Chat de Texto da Sala -->
+        <aside id="chat-panel" class="chat-panel hidden">
+            <header class="chat-header">
+                <h3>Chat da Sala</h3>
+                <button id="close-chat-btn" class="icon-btn-sm" title="Fechar chat">&times;</button>
+            </header>
+            <div id="chat-messages" class="chat-messages"></div>
+            <form id="chat-form" class="chat-form">
+                <input id="chat-input" type="text" maxlength="1000" placeholder="Enviar mensagem..." autocomplete="off">
+                <button type="submit" class="btn-send">Enviar</button>
+            </form>
+        </aside>
+    </div>
+
+    <!-- Container oculto para elementos <audio> remotos -->
+    <div id="remote-audio-container" class="hidden"></div>
+
+    <!-- Toasts -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
